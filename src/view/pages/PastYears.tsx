@@ -186,7 +186,7 @@ const PastYears = ({ labelId }: { labelId?: string }) => {
                         <span>难度: {item.paperMeta.difficulty}</span>
                         <span>平均分: {item.paperMeta.averageScore.toFixed(2)}</span>
                         <span>练习人数: {item.paperMeta.exerciseCount}</span>
-                        {item.hasVideo === 1 && <span className="text-blue-500">有视频解析</span>}
+                        {item.hasVideo === 1 && <span className="text-chart-2 font-medium">有视频解析</span>}
                       </div>
                     </div>
                   </div>

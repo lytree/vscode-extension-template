@@ -12,7 +12,7 @@ export const HistoryCard = (props: {
   const _data = data.find((item) => item.status == 0 && item.sheet?.type == 3);
 
   return (
-    <div className="border border-white rounded-lg p-4">
+    <div className="border border-border rounded-lg p-4">
       <div className="flex justify-between items-center mb-4">
         <span>练习历史</span>
         <Button

@@ -174,7 +174,7 @@ const History = ({ categoryId }: { categoryId?: string }) => {
       <div className="p-4">
         {loading ? (
           <div className="flex justify-center items-center h-32">
-            <div className="text-sm text-gray-400">loading...</div>
+            <div className="text-sm text-muted-foreground">loading...</div>
           </div>
         ) : (
           <div className="space-y-3">

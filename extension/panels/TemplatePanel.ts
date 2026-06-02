@@ -1,17 +1,10 @@
 import * as vscode from 'vscode';
 import { renderWebviewHtml } from '../webview/renderWebviewHtml.js';
 import {
-  changeQuestionCount,
-  courseSetChange,
-  getCache,
-  getCategories,
-  getCurrent,
   getExercisesId,
   getExercisesUrl,
-  getHistory,
   getMeta,
   getQuestion,
-  getQuickExercisesId,
   getReport,
   getSolution,
   getSolutionQuestion,
@@ -30,6 +23,25 @@ export class TemplatePanel {
   private cachedQuestionData: any = null;
   public readonly panel: vscode.WebviewPanel;
 
+  /** 检查单例并创建 WebviewPanel，若已存在则返回 null */
+  private static createWebviewPanel(
+    extensionUri: vscode.Uri,
+    title: string,
+  ): vscode.WebviewPanel | null {
+    if (TemplatePanel.instance) {
+      vscode.window.showInformationMessage(
+        "已存在一个打开的面板，请先关闭它再创建新的面板。",
+        "确定"
+      );
+      return null;
+    }
+    return vscode.window.createWebviewPanel('templateWebviewPanel', title, vscode.ViewColumn.One, {
+      enableScripts: true,
+      retainContextWhenHidden: true,
+      localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'media')]
+    });
+  }
+
   // 创建题库面板
   public static async createTikuPanel(extensionUri: vscode.Uri, fenbiChannel: vscode.OutputChannel, params?: any) {
     const panelParams = {
@@ -37,24 +49,13 @@ export class TemplatePanel {
       router: "/detail",
       name: params?.name || "题库"
     };
-    // 如果已存在 Panel，则显示提示
-    if (TemplatePanel.instance) {
-      vscode.window.showInformationMessage(
-        "已存在一个打开的面板，请先关闭它再创建新的面板。",
-        "确定"
-      );
-      return;
-    }
     let panelTitle = params?.name || 'Template Panel';
     let cachedQuestionData = await TemplatePanel.fetchQuestionData(params, fenbiChannel);
     if (cachedQuestionData) {
       panelTitle = cachedQuestionData.name || params?.name || 'Panel';
     }
-    const panel = vscode.window.createWebviewPanel('templateWebviewPanel', panelTitle, vscode.ViewColumn.One, {
-      enableScripts: true,
-      retainContextWhenHidden: true,
-      localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'media')]
-    });
+    const panel = TemplatePanel.createWebviewPanel(extensionUri, panelTitle);
+    if (!panel) return;
     TemplatePanel.instance = new TemplatePanel(panel, extensionUri, fenbiChannel, panelParams, cachedQuestionData);
   }
 
@@ -65,14 +66,6 @@ export class TemplatePanel {
       router: "/detail",
       name: params?.name || "练习历史"
     };
-    // 如果已存在 Panel，则显示提示
-    if (TemplatePanel.instance) {
-      vscode.window.showInformationMessage(
-        "已存在一个打开的面板，请先关闭它再创建新的面板。",
-        "确定"
-      );
-      return;
-    }
 
     let exerciseResult = await getExercisesUrl({
       category: panelParams.category || "xingce",
@@ -85,11 +78,8 @@ export class TemplatePanel {
     questionResult["exerciseId"] = exerciseResult?.data?.ancientExerciseId?.id;
     questionResult["combineKey"] = panelParams.combineKey;
     let panelTitle = params?.name || 'Template Panel';
-    const panel = vscode.window.createWebviewPanel('templateWebviewPanel', panelTitle, vscode.ViewColumn.One, {
-      enableScripts: true,
-      retainContextWhenHidden: true,
-      localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'media')]
-    });
+    const panel = TemplatePanel.createWebviewPanel(extensionUri, panelTitle);
+    if (!panel) return;
     TemplatePanel.instance = new TemplatePanel(panel, extensionUri, fenbiChannel, panelParams, questionResult);
   }
   public static async createHistoryAnswerPanel(extensionUri: vscode.Uri, fenbiChannel: vscode.OutputChannel, params: any) {
@@ -98,21 +88,10 @@ export class TemplatePanel {
       router: "/answer",
       name: params?.name || "练习历史"
     };
-    // 如果已存在 Panel，则显示提示
-    if (TemplatePanel.instance) {
-      vscode.window.showInformationMessage(
-        "已存在一个打开的面板，请先关闭它再创建新的面板。",
-        "确定"
-      );
-      return;
-    }
     const exerciseResult = await TemplatePanel.fetchSolutionData(params, fenbiChannel);
     let panelTitle = params?.name || 'Template Panel';
-    const panel = vscode.window.createWebviewPanel('templateWebviewPanel', panelTitle, vscode.ViewColumn.One, {
-      enableScripts: true,
-      retainContextWhenHidden: true,
-      localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'media')]
-    });
+    const panel = TemplatePanel.createWebviewPanel(extensionUri, panelTitle);
+    if (!panel) return;
     TemplatePanel.instance = new TemplatePanel(panel, extensionUri, fenbiChannel, panelParams, exerciseResult);
   }
   // 创建历年面板
@@ -121,22 +100,11 @@ export class TemplatePanel {
       ...params,
       router: "/detail",
       name: params?.name || "历年题库"
-    };    // 如果已存在 Panel，则显示提示
-    // 如果已存在 Panel，则显示提示
-    if (TemplatePanel.instance) {
-      vscode.window.showInformationMessage(
-        "已存在一个打开的面板，请先关闭它再创建新的面板。",
-        "确定"
-      );
-      return;
-    }
+    };
     let cachedQuestionData = await TemplatePanel.fetchQuestionData(params, fenbiChannel);
     let panelTitle = params?.name || 'Template Panel';
-    const panel = vscode.window.createWebviewPanel('templateWebviewPanel', panelTitle, vscode.ViewColumn.One, {
-      enableScripts: true,
-      retainContextWhenHidden: true,
-      localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'media')]
-    });
+    const panel = TemplatePanel.createWebviewPanel(extensionUri, panelTitle);
+    if (!panel) return;
     TemplatePanel.instance = new TemplatePanel(panel, extensionUri, fenbiChannel, panelParams, cachedQuestionData);
   }
 
@@ -189,9 +157,6 @@ export class TemplatePanel {
         }
       }
       if (this.isWebviewReady) {
-        // if (command === "getQuestion") this.getQuestion(postData);
-        // if (command === "getSolution") this.getSolution(postData);
-        // if (command === "getQuickQuestion") this.getQuickQuestion(postData);
         if (command === "submit") this.submit(postData);
         if (command === "jumpFenbi") this.jumpFenbi(postData);
         if (command === "answer") {
@@ -208,96 +173,6 @@ export class TemplatePanel {
       TemplatePanel.instance = null;
       this.fenbiChannel.appendLine(`Panel disposed`);
     });
-  }
-
-  // 处理 getQuestion 请求
-  private async getQuestion({
-    category, combineKey,
-    id,
-  }: { category: string; combineKey?: string; id: number }) {
-    try {
-      let postCombinKey = combineKey || "";
-
-      if (!postCombinKey) {
-        const params = {
-          keypointId: id,
-        } as any;
-        if (category === "shenlun") {
-          params.count = 1;
-        }
-        const res = await getExercisesId(category, params);
-        postCombinKey = res.key;
-      }
-
-      const exerciseResult = await getExercisesUrl({
-        category,
-        combineKey: postCombinKey,
-      });
-
-      if (exerciseResult?.code == -1) {
-        this.panel.webview.postMessage({
-          command: "message",
-          data: { message: exerciseResult.message || "获取试题失败" },
-        });
-        return;
-      }
-
-      const staticUrl = exerciseResult?.data?.staticUrl?.urls?.[0];
-      const questionResult = await getQuestion(category, staticUrl);
-
-      // 获取答案信息
-      const solutionResult = await getSolution(category, postCombinKey);
-
-      questionResult["exerciseId"] = exerciseResult?.data?.ancientExerciseId?.id;
-      questionResult["combinKey"] = postCombinKey;
-      questionResult["solutions"] = solutionResult.data?.solutions || [];
-
-      this.panel.webview.postMessage({
-        command: "getQuestion",
-        data: questionResult,
-      });
-    } catch (error) {
-      this.fenbiChannel.appendLine(`Error getting question: ${error}`);
-      this.panel.webview.postMessage({
-        command: "message",
-        data: { message: "获取试题失败" },
-      });
-    }
-  }
-
-  // 处理 getQuickQuestion 请求
-  private async getQuickQuestion({ category, combineKey }: { category: string; combineKey: string }) {
-    try {
-      const exerciseResult = await getExercisesUrl({
-        category,
-        combineKey: combineKey,
-      });
-
-      if (exerciseResult?.code == -1) {
-        this.panel.webview.postMessage({
-          command: "message",
-          data: { message: exerciseResult.message || "获取试题失败" },
-        });
-        return;
-      }
-
-      const staticUrl = exerciseResult?.data?.staticUrl?.urls?.[0];
-      const questionResult = await getQuestion(category, staticUrl);
-
-      questionResult["exerciseId"] = exerciseResult?.data?.ancientExerciseId?.id;
-      questionResult["combinKey"] = combineKey;
-
-      this.panel.webview.postMessage({
-        command: "getQuestion",
-        data: questionResult,
-      });
-    } catch (error) {
-      this.fenbiChannel.appendLine(`Error getting quick question: ${error}`);
-      this.panel.webview.postMessage({
-        command: "message",
-        data: { message: "获取试题失败" },
-      });
-    }
   }
 
   // 处理 submit 请求
@@ -317,62 +192,6 @@ export class TemplatePanel {
       this.panel.webview.postMessage({
         command: "message",
         data: { message: "提交失败" },
-      });
-    }
-  }
-
-  // 处理 getSolution 请求
-  private async getSolution({ category, id, type = 1 }: { category: string; id: number; type?: number }) {
-    try {
-      let postCombinKey = "";
-
-      if (!postCombinKey) {
-        const params = {
-          keypointId: id,
-        } as any;
-        if (category === "shenlun") {
-          params.count = 1;
-        }
-        const res = await getExercisesId(category, params);
-        postCombinKey = res.key;
-      }
-
-      const exerciseResult = await getExercisesUrl({
-        category,
-        combineKey: postCombinKey,
-      });
-
-      if (exerciseResult?.code == -1) {
-        this.panel.webview.postMessage({
-          command: "message",
-          data: { message: exerciseResult.message || "获取试题失败" },
-        });
-        return;
-      }
-
-      const staticUrl = exerciseResult?.data?.staticUrl?.urls?.[0];
-      const questionResult = await getQuestion(category, staticUrl);
-      this.fenbiChannel.appendLine("getSolution :staticUrl:" + JSON.stringify(questionResult));
-      // 获取答案信息
-      const solutionResult = await getSolution(category, postCombinKey);
-
-      questionResult["exerciseId"] = exerciseResult?.data?.ancientExerciseId?.id;
-      questionResult["combinKey"] = postCombinKey;
-      this.fenbiChannel.appendLine("getSolution :solution:" + JSON.stringify(solutionResult));
-      this.panel.webview.postMessage({
-        command: "getQuestion",
-        data: questionResult,
-      });
-
-      this.panel.webview.postMessage({
-        command: "solution",
-        data: solutionResult.data,
-      });
-    } catch (error) {
-      this.fenbiChannel.appendLine(`Error getting solution: ${error}`);
-      this.panel.webview.postMessage({
-        command: "message",
-        data: { message: "获取答案失败" },
       });
     }
   }
@@ -504,7 +323,6 @@ export class TemplatePanel {
 
       const staticUrl = exerciseResult?.data?.staticUrl?.urls?.[0];
       const requestKey = exerciseResult?.data?.switchVO?.requestKey;
-      // const questionResult = await getQuestion(category, staticUrl);
       fenbiChannel.appendLine("getSolution :staticUrl:" + JSON.stringify(exerciseResult));
       // 获取答案信息
       const solutionResult = await getSolutionQuestion(staticUrl, category);

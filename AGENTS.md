@@ -1,41 +1,64 @@
 # Fenbi VSCode Extension
 
-## 项目
+粉笔题库 VSCode 扩展 — 题库、练习历史、历年真题。
 
-VSCode 扩展，提供题库、练习历史、历年题库等功能。
-
-## 开发命令
+## Build (dual pipeline)
 
 ```bash
-pnpm run dev           # 监视模式
-pnpm run compile      # 编译全部
-pnpm run check        # lint + typecheck
-pnpm run package      # 打包 VSIX
+pnpm run dev               # 同时监视 extension + webview
+pnpm run compile           # clean → compile:ext → compile:web
+pnpm run check             # eslint extension/ + tsc --noEmit (仅 extension 侧)
+pnpm run package           # compile → vsce package
 ```
 
-## 架构
+- **Extension side**: `tsc -p tsconfig.ext.json` → `out/` (Node.js, ES2022, Node16 module)
+- **Webview side**: `vite build` → `media/` (React 19, Tailwind v4, shadcn/ui)
+- Runtime asset resolution: Vite manifest (`media/.vite/manifest.json`) — see `extension/webview/renderWebviewHtml.ts`
+- `vite.config.ts` has `emptyOutDir: false` — view + panel share media/ output dir
 
-- **扩展入口**: `extension/extension.ts`
-- **前端入口**: `src/view/main.tsx` (侧边栏视图)
-- **前端入口**: `src/panel/main.tsx` (独立面板，未使用)
-- **编译**: Vite 多入口 → `media/panel.js`, `media/view.js`
+## Architecture
 
-## 已注册命令
+| Layer | Dir | Entry |
+|-------|-----|-------|
+| Extension | `extension/` | `extension/extension.ts` |
+| Sidebar webview | `src/view/` | `src/view/main.tsx` (HashRouter) |
+| Panel webview | `src/panel/` | `src/panel/main.tsx` (BrowserRouter) |
+| Shared frontend | `src/shared/` → `src/components/`, `src/lib/` | shadcn/ui + cn() utils |
 
-| 命令 | 说明 |
-|------|------|
-| `fenbi.refreshEntry` | 刷新 |
-| `fenbi.navigateToTiku` | 题库 |
-| `fenbi.navigateToHistory` | 练习历史 |
-| `fenbi.navigateToPastYears` | 历年题库 |
+- Vite multi-entry: `panel` + `view` inputs → separate JS bundles in `media/`
+- View uses `postMessage` for SPA navigation (HashRouter); Panel receives `routerInit` via postMessage
+- `@/*` alias = `src/*` (configured in both tsconfig paths and vite resolve.alias)
 
-激活事件: `onView:fenbi.webviewView`
+## Key commands (registered in package.json)
 
-## 配置
+| Command | Description |
+|---------|-------------|
+| `fenbi.refreshEntry` | Refresh webview, re-send config |
+| `fenbi.navigateToTiku` | Navigate → `/` (题库) |
+| `fenbi.navigateToHistory` | Navigate → `/history` |
+| `fenbi.navigateToPastYears` | Navigate → `/pastYears` |
 
-在 VS Code 设置中添加:
-- `fenbiTools.cookie` - cookie（必填）
-- `fenbiTools.color` - 字体颜色
-- `fenbiTools.backgroundColor` - 背景颜色
-- `fenbiTools.fontSize` - 字体大小
-- `fenbiTools.needLineThrough` - 排除按钮开关
+Activation: `onView:fenbi.webviewView`
+
+## Configuration (VS Code settings)
+
+- `fenbiTools.cookie` — **必填**，粉笔 cookie
+- `fenbiTools.color`, `fenbiTools.backgroundColor`, `fenbiTools.fontSize`, `fenbiTools.needLineThrough`
+
+## Tech stack quirks
+
+- **pnpm 10** — do not use npm/yarn
+- **Tailwind v4** — CSS-first config (`@import "tailwindcss"`), no `tailwind.config.ts`; dark mode via `.vscode-dark` custom variant
+- **shadcn/ui** — base-nova style, `components.json` at root; install via `pnpm dlx shadcn@latest add ...`
+- **Panel theme** — syncs VS Code theme via `data-vscode-theme-kind` MutationObserver (see `src/panel/main.tsx`)
+- **Font** — `@fontsource-variable/geist` with explicit `@font-face` in `renderWebviewHtml.ts`
+- **Test** — `extension/test/runTest.ts` is a stub (empty, needs setup)
+
+## Gotchas
+
+- `pnpm run check` only lints `extension/**/*.ts` — frontend (`src/`) is **not** linted or typechecked by that command
+- `pnpm run clean` deletes both `out/` and `media/`
+- `media/` is gitignored; the `.vscodeignore` excludes `extension/`, `src/`, and `.agents/` from the VSIX
+- Image CSP allows `https://*.fenbike.cn` and `https://*.fbstatic.cn` (see CSP in `renderWebviewHtml.ts`)
+- API requests go through fenbi backend; use `Fenbi` output channel (`fenbiChannel`) for debug logging
+- `tsconfig.ext.json` has `paths: { "@/*": ["./src/*"] }` — extension code can use `@/` alias for shared types

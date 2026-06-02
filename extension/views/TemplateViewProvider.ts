@@ -19,10 +19,12 @@ export class TemplateViewProvider implements vscode.WebviewViewProvider {
 
 
     this.fenbiChannel.appendLine(`Setting HTML content for webview view: ${TemplateViewProvider.viewType}`);
-    registerRefreshEntryCommand(webviewView, this.fenbiChannel);
-    registerNavigateToTikuCommand(webviewView, this.fenbiChannel);
-    registerNavigateToHistoryCommand(webviewView, this.fenbiChannel);
-    registerNavigateToPastYearsCommand(webviewView, this.fenbiChannel);
+    this.context.subscriptions.push(
+      registerRefreshEntryCommand(webviewView, this.fenbiChannel),
+      registerNavigateToTikuCommand(webviewView, this.fenbiChannel),
+      registerNavigateToHistoryCommand(webviewView, this.fenbiChannel),
+      registerNavigateToPastYearsCommand(webviewView, this.fenbiChannel),
+    );
     webviewView.webview.html = renderWebviewHtml(webviewView.webview, this.context.extensionUri, 'view', this.fenbiChannel);
 
 

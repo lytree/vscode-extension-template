@@ -14,9 +14,7 @@
     "Other"
   ],
   "activationEvents": [
-    "onCommand:vscode-extension-template.helloWorld",
-    "onCommand:vscode-extension-template.openPanel",
-    "onView:template.webviewView"
+    "onView:fenbi.webviewView"
   ],
   "main": "./out/extension.js",
   "contributes": {
